@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Glass Bottle - Educational Design Partner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-300: #F9C97A; --primary-500: #F4A329; --primary-700: #B45309;
+            --secondary-300: #7EDAD6; --secondary-500: #2BB6B4; --secondary-700: #0F766E;
+            --accent-300: #F49DB8; --accent-500: #E8467B; --accent-700: #A61E4D;
+            --bg: #FFF7F2; --surface: #FFFFFF; --border: #E6E9EF;
+            --text: #1F2937;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text);
+            font-size: 20px;
+            line-height: 1.8;
+        }
+
+        body.modal-open { overflow: hidden; }
+
+        h1, h2, h3 { font-family: 'Nunito', sans-serif; font-weight: 800; color: var(--primary-700); }
+
+        .card { 
+            background: var(--surface); 
+            border-radius: 16px; 
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab-btn { 
+            padding: 10px 20px; border-radius: 9999px; font-weight: 700; transition: all 0.2s; border: 2px solid transparent;
+            font-family: 'Nunito', sans-serif; font-size: 16px;
+        }
+        .tab-btn.active { background: var(--primary-500); color: white; box-shadow: 0 4px 10px rgba(244, 163, 41, 0.3); }
+        .tab-btn.inactive { color: var(--primary-700); background: white; border-color: var(--primary-300); }
+
+        .vocab { border-bottom: 2px dashed var(--secondary-500); cursor: help; position: relative; }
+        .vocab:hover::after {
+            content: attr(data-hu); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 4px 12px; border-radius: 8px; font-size: 16px; white-space: nowrap; z-index: 50;
+        }
+
+        .err { 
+            cursor: pointer; display: inline; position: static; border-radius: 4px; padding: 0 4px; 
+            border-bottom: 2px solid transparent; transition: background 0.2s; vertical-align: baseline;
+        }
+        .err:hover { background: var(--primary-300); }
+        
+        /* Fixed state (Earned - Green) */
+        .err.fixed { 
+            display: inline !important; position: static !important; color: var(--secondary-700) !important; 
+            font-weight: 700; background: #E6FFFA !important; cursor: default; border: none; vertical-align: baseline;
+        }
+
+        /* Revealed state (Assisted - Blue) */
+        .err.revealed { 
+            display: inline !important; position: static !important; color: #1D4ED8 !important; 
+            font-weight: 700; background: #EFF6FF !important; cursor: default; border: none; vertical-align: baseline;
+        }
+
+        .quiz-card { border-left: 8px solid var(--primary-300); padding: 24px; margin-bottom: 20px; transition: all 0.3s; }
+        .quiz-card.correct { border-left-color: var(--secondary-500); background-color: #F0FFF4; }
+        .quiz-card.wrong { border-left-color: var(--accent-500); background-color: #FFF5F5; }
+
+        .story-card { 
+            cursor: pointer; background: white; border: 2px solid var(--primary-300); 
+            padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 15px;
+            box-shadow: 3px 3px 0px var(--primary-300); transition: 0.2s; margin: 4px;
+        }
+        .story-card:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0px var(--primary-300); }
+        .drop-zone { min-height: 140px; border: 3px dashed var(--border); border-radius: 16px; padding: 15px; display: flex; flex-wrap: wrap; align-content: flex-start; background: rgba(255,255,255,0.4); }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .shake { animation: shake 0.2s ease-in-out 0s 2; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-black mb-6 tracking-tight">The Glass Bottle</h1>
+            <nav class="flex flex-wrap justify-center gap-2">
+                <button id="t0" class="tab-btn active" onclick="showView(0)">1. Read Full Story</button>
+                <button id="t1" class="tab-btn inactive" onclick="showView(1)">2. Correction Game</button>
+                <button id="t2" class="tab-btn inactive" onclick="showView(2)">3. Detail Quiz</button>
+                <button id="t3" class="tab-btn inactive" onclick="showView(3)">4. Retelling Sandbox</button>
+            </nav>
+        </header>
+
+        <main id="v0" class="card p-8 md:p-12 fade-in">
+            <div class="space-y-8">
+                <section>
+                    <h2 class="text-2xl text-primary-500 mb-4 underline decoration-primary-300 underline-offset-8">PART 1</h2>
+                    <p>Hassan and Walid are <span class="vocab" data-hu="testvérek">brothers</span>. They live in a small house in the <span class="vocab" data-hu="sivatag">desert</span>, near the mountains, a long way from a town or village. They’re very <span class="vocab" data-hu="szegények">poor</span>. They have no money and they have no animals. Their house only has two rooms. Every day is the same. They get up, and they have sweet black <span class="vocab" data-hu="kávé">coffee</span> for breakfast. Then Hassan works in the <span class="vocab" data-hu="földeken/mezőkön">fields</span> – but Walid just sits and looks at the hot, empty desert and the hot, empty sky.</p>
+                    <p>They live with their mother. She <span class="vocab" data-hu="gondoskodik">looks after</span> them, but she’s old and <span class="vocab" data-hu="fáradt">tired</span>. One day she says, ‘We’re poor and hungry. Why don’t you leave here and find work? We need money for food and clothes.’ ‘If you want some money, you have your <span class="vocab" data-hu="ezüst gyűrű">silver ring</span> – you can sell that,’ answers Walid. ‘I can’t sell it,’ she says. ‘It’s your father’s. Every night I look at it and remember him.’ Hassan wants to help his mother, and he decides to leave home. His mother gives him bread and water in a <span class="vocab" data-hu="üvegpalack">glass bottle</span>. He kisses her, and he walks towards the mountains.</p>
+                </section>
+                <section>
+                    <h2 class="text-2xl text-primary-500 mb-4 underline decoration-primary-300 underline-offset-8">PART 2</h2>
+                    <p>Hassan walks for five days through the mountains. The sun shines. At night it’s very cold. Then, one evening, he arrives at a rich and beautiful <span class="vocab" data-hu="palota">palace</span>. The prince in the palace welcomes him. He gives him food and drink, and a comfortable bed. There is one <span class="vocab" data-hu="különös/furcsa">strange</span> thing – the windows have no glass. The next day, Hassan says goodbye. He wants to give the prince something, but he only has his <span class="vocab" data-hu="üres">empty</span> water bottle. He gives it to him. The prince is very <span class="vocab" data-hu="meglepődött">surprised</span>. ‘What’s this?’ he says. ‘I can see through it! It’s beautiful!’ He is very happy, and in return he gives Hassan a box. ‘Don’t open it until you get home,’ he says. ‘It’s very <span class="vocab" data-hu="értékes">valuable</span>.’</p>
+                    <p>Hassan walks through the mountains again, and after five days he arrives home. Walid and his mother watch him open the box. Inside he finds 100 <span class="vocab" data-hu="aranypénz">gold coins</span>. His mother is very happy. ‘Now we can buy food and clothes!’ The next night, Walid makes a <span class="vocab" data-hu="terv">plan</span>. ‘If I give the prince my mother’s silver ring, perhaps I can get 1,000 gold coins!’ So Walid gets up, goes very <span class="vocab" data-hu="halkan/csöndben">quietly</span> into his mother’s room, and takes her ring from a box under her bed.</p>
+                </section>
+                <section>
+                    <h2 class="text-2xl text-primary-500 mb-4 underline decoration-primary-300 underline-offset-8">PART 3</h2>
+                    <p>Walid walks for five days. The sun shines, and at night it’s very cold. Then, one evening, he finds the palace. The prince welcomes him. But Walid can’t sleep. He’s thinking about the 1,000 gold coins. The next morning he says to the prince, ‘Please have this silver ring. It’s my mother’s.’ The prince is very happy. ‘This is a beautiful ring,’ he says. ‘Let me give you something <span class="vocab" data-hu="cserébe">in return</span>.’ He gives Walid a box. ‘Don’t open this until you get home,’ he says. ‘It’s very, very valuable.’ Walid runs through the mountains, and after three days he arrives home. Hassan and their mother watch as he opens the box. Inside he finds…</p>
+                </section>
+            </div>
+        </main>
+
+        <main id="v1" class="hidden card p-8 md:p-12 fade-in">
+            <div class="mb-6 flex justify-between items-center bg-accent-50 p-6 rounded-2xl border border-accent-100">
+                <span class="font-bold text-accent-700">Find the logical errors in the story!</span>
+                <span class="text-3xl font-black text-accent-500 tracking-tighter"><span id="score">0</span> / <span id="total">0</span></span>
+            </div>
+            <div id="game-text" class="space-y-8">
+                <p>Hassan and Walid are <span class="err" onclick="fix(this,'brothers')">sisters</span>. They live in a small house in the <span class="err" onclick="fix(this,'desert')">city</span>, near the mountains. They’re very <span class="err" onclick="fix(this,'poor')">rich</span>. They have no <span class="err" onclick="fix(this,'money')">toys</span> and they have no <span class="err" onclick="fix(this,'animals')">monkeys</span>. Their house only has <span class="err" onclick="fix(this,'two')">ten</span> rooms. Every day is the same. They get up, and they have sweet black <span class="err" onclick="fix(this,'coffee')">lemonade</span> for breakfast. Then <span class="err" onclick="fix(this,'Hassan')">Walid</span> works in the <span class="err" onclick="fix(this,'fields')">office</span> – but <span class="err" onclick="fix(this,'Walid')">Hassan</span> just sits and looks at the hot sky.</p>
+                
+                <p>They live with their <span class="err" onclick="fix(this,'mother')">grandmother</span>. She looks after them, but she’s old and <span class="err" onclick="fix(this,'tired')">energetic</span>. One day she says, ‘We’re <span class="err" onclick="fix(this,'poor')">wealthy</span> and hungry. Why don’t you find work? We need <span class="err" onclick="fix(this,'money')">diamonds</span> for food.’ ‘If you want some money, you have your <span class="err" onclick="fix(this,'silver')">plastic</span> ring,’ answers Walid. ‘I can’t sell it. It’s your <span class="err" onclick="fix(this,'father\'s')">neighbor's</span>.’ Hassan gives his mother a kiss and takes <span class="err" onclick="fix(this,'bread')">pizza</span> and water in a <span class="err" onclick="fix(this,'glass')">metal</span> bottle.</p>
+
+                <p>Hassan walks for <span class="err" onclick="fix(this,'five')">twenty</span> days through the <span class="err" onclick="fix(this,'mountains')">forest</span>. Then, he arrives at a rich and beautiful <span class="err" onclick="fix(this,'palace')">library</span>. The <span class="err" onclick="fix(this,'prince')">dragon</span> in the palace welcomes him. There is one strange thing – the windows have no <span class="err" onclick="fix(this,'glass')">wood</span>. Hassan gives the prince his <span class="err" onclick="fix(this,'empty')">full</span> water bottle. The prince is very <span class="err" onclick="fix(this,'surprised')">angry</span>. ‘What’s this? I can see through it!’ He gives Hassan a <span class="err" onclick="fix(this,'box')">newspaper</span>. ‘Inside he finds <span class="err" onclick="fix(this,'100')">5</span> <span class="err" onclick="fix(this,'gold')">chocolate</span> coins.</p>
+
+                <p>The next night, Walid makes a <span class="err" onclick="fix(this,'plan')">song</span>. ‘If I give the prince my mother’s <span class="err" onclick="fix(this,'silver')">bronze</span> ring, I can get 1,000 coins!’ So Walid gets up, goes very <span class="err" onclick="fix(this,'quietly')">loudly</span> into his mother’s room, and takes her ring. The prince says to Walid, ‘This is a beautiful ring. Let me give you something in return.’ He gives Walid a <span class="err" onclick="fix(this,'box')">hat</span>. ‘Be careful with it. It’s very <span class="err" onclick="fix(this,'valuable')">cheap</span>.’ Walid runs through the mountains and arrives home in <span class="err" onclick="fix(this,'three')">fifty</span> days.</p>
+            </div>
+        </main>
+
+        <main id="v2" class="hidden card p-8 md:p-12 fade-in">
+            <div id="quiz-area" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <script>
+                    const quizItems = [
+                        ["Hassan and Walid live in a big village.", false], ["The brothers are very poor.", true],
+                        ["Walid works in the fields every day.", false], ["The silver ring belonged to their father.", true],
+                        ["The mother wants her sons to find work.", true], ["Hassan takes a metal bottle to the mountains.", false],
+                        ["Hassan's journey takes five days.", true], ["The palace windows are made of silver.", false],
+                        ["The prince has never seen glass before.", true], ["Hassan receives 1,000 gold coins.", false],
+                        ["Walid takes the ring while his mother is sleeping.", true], ["Walid wants to help his mother get food.", false],
+                        ["Walid can't sleep at the palace because he is excited.", true], ["The prince hates the silver ring.", false],
+                        ["The story ends with Walid opening his box.", true]
+                    ];
+                    document.write(quizItems.map((q, i) => `
+                        <div id="qc-${i}" class="quiz-card card bg-white">
+                            <p class="font-bold mb-4">${i+1}. ${q[0]}</p>
+                            <div class="flex gap-4">
+                                <button onclick="checkAns(${i}, true)" class="flex-1 py-2 border-2 border-secondary-500 rounded-full font-bold text-secondary-700 hover:bg-secondary-50">True</button>
+                                <button onclick="checkAns(${i}, false)" class="flex-1 py-2 border-2 border-accent-500 rounded-full font-bold text-accent-700 hover:bg-accent-50">False</button>
+                            </div>
+                        </div>
+                    `).join(''));
+                </script>
+            </div>
+        </main>
+
+        <main id="v3" class="hidden card p-8 md:p-12 fade-in">
+            <h2 class="text-xl font-bold mb-4 text-primary-500">Vocabulary Pool (33 Cards)</h2>
+            <div id="pool" class="drop-zone mb-10">
+                <script>
+                    const vocab = [
+                        "Two Brothers", "Small House", "Desert Sky", "Very Poor", "No Animals", "Sweet Black Coffee", 
+                        "Working in Fields", "Sitting and Looking", "Tired Mother", "Silver Ring", "Father's Memory", 
+                        "Bread and Water", "Glass Bottle", "Five Days Journey", "Cold Mountains", "Rich Palace", 
+                        "Friendly Prince", "No Glass Windows", "Empty Water Bottle", "Surprised Prince", "Beautiful Gift", 
+                        "Valuable Box", "100 Gold Coins", "Buy Food & Clothes", "Greedy Plan", "1,000 Gold Coins", 
+                        "Quietly Stealing", "Box Under Bed", "Three Days Run", "Opened the Box", "What's inside?", 
+                        "Moral Lesson", "Can see through it"
+                    ];
+                    document.write(vocab.map(w => `<div class="story-card" onclick="moveCard(this)">${w}</div>`).join(''));
+                </script>
+            </div>
+            <h2 class="text-xl font-bold mb-4 text-secondary-500">My Story Sequence</h2>
+            <div id="sequence" class="drop-zone"></div>
+        </main>
+    </div>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-[100]">
+        <div class="bg-white p-8 rounded-3xl w-full max-w-sm shadow-2xl relative">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="text-2xl font-black text-primary-700">Fix the word:</h3>
+                <button onclick="revealAnswer()" class="text-xs font-bold text-blue-600 underline uppercase pt-2">Show Answer</button>
+            </div>
+            
+            <input type="text" id="userInput" class="w-full border-4 border-primary-300 p-4 rounded-2xl mb-6 text-xl outline-none focus:border-secondary-500" placeholder="Enter correction...">
+            
+            <div class="flex flex-col gap-3">
+                <button onclick="submitFix()" class="w-full bg-[#2BB6B4] text-white py-4 rounded-2xl font-black text-xl hover:bg-[#0F766E] shadow-lg">CHECK</button>
+                <button onclick="closeModal()" class="w-full py-2 text-gray-400 font-bold">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTarget = null;
+        let correctAnswer = "";
+        let fixedCount = 0;
+        let wasRevealed = false; // Tracker for "Show Answer" usage
+
+        window.onload = function() {
+            document.getElementById('total').innerText = document.querySelectorAll('.err').length;
+            document.getElementById('userInput').addEventListener('keyup', (e) => { if (e.key === 'Enter') submitFix(); });
+        };
+
+        function showView(idx) {
+            [0,1,2,3].forEach(i => {
+                const el = document.getElementById('v'+i);
+                el.classList.add('hidden');
+                document.getElementById('t'+i).className = 'tab-btn inactive';
+            });
+            document.getElementById('v'+idx).classList.remove('hidden');
+            document.getElementById('t'+idx).className = 'tab-btn active';
+            window.scrollTo(0,0);
+        }
+
+        function fix(el, answer) {
+            if(el.classList.contains('fixed') || el.classList.contains('revealed')) return;
+            currentTarget = el;
+            correctAnswer = answer;
+            wasRevealed = false; // Reset tracker for each new word
+            
+            const inputField = document.getElementById('userInput');
+            inputField.value = "";
+            inputField.classList.remove('border-accent-500', 'shake', 'text-blue-600');
+            inputField.classList.add('border-primary-300');
+            
+            document.getElementById('modal').classList.remove('hidden');
+            document.body.classList.add('modal-open');
+            inputField.focus();
+        }
+
+        function revealAnswer() {
+            wasRevealed = true; // Mark as revealed
+            const inputField = document.getElementById('userInput');
+            inputField.value = correctAnswer.replace("\\", "");
+            inputField.classList.add('text-blue-600');
+        }
+
+        function submitFix() {
+            const inputField = document.getElementById('userInput');
+            const input = inputField.value.trim().toLowerCase();
+            const target = correctAnswer.toLowerCase().replace(/['\\]/g, "");
+            const cleanInput = input.replace(/[']/g, "");
+
+            if(cleanInput === target && cleanInput !== "") {
+                currentTarget.innerText = correctAnswer.replace("\\", "");
+                
+                // Final Check: Assign class based on whether it was revealed or typed
+                if (wasRevealed) {
+                    currentTarget.classList.add('revealed');
+                } else {
+                    currentTarget.classList.add('fixed');
+                }
+                
+                fixedCount++;
+                document.getElementById('score').innerText = fixedCount;
+                closeModal();
+            } else {
+                inputField.classList.add('border-accent-500', 'shake');
+                setTimeout(() => inputField.classList.remove('shake'), 400);
+            }
+        }
+
+        function closeModal() { 
+            document.getElementById('modal').classList.add('hidden'); 
+            document.body.classList.remove('modal-open');
+        }
+
+        function checkAns(idx, userVal) {
+            const card = document.getElementById('qc-'+idx);
+            const isCorrect = (userVal === quizItems[idx][1]);
+            card.className = "quiz-card card " + (isCorrect ? "correct" : "wrong");
+            card.querySelectorAll('button').forEach(b => b.disabled = true);
+            const feedback = document.createElement('div');
+            feedback.className = "mt-4 font-black " + (isCorrect ? "text-secondary-700" : "text-accent-700");
+            feedback.innerText = isCorrect ? "✓ YES! Correct." : "✗ NO! Try again.";
+            card.appendChild(feedback);
+        }
+
+        function moveCard(el) {
+            const pool = document.getElementById('pool');
+            const seq = document.getElementById('sequence');
+            if(el.parentElement === pool) seq.appendChild(el);
+            else pool.appendChild(el);
+        }
+    </script>
+</body>
+</html>
